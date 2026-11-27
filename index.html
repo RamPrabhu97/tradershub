@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="TradersHub: charts, paper trading and a trade journal in one workspace.">
+<title>TradersHub</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky slim nav, split hero (copy + live-drawn candle chart), one wide feature band over a 3-col grid, plain footer. */
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --fg: #0f1b26;
+  --muted: #55646f;
+  --line: #d9e0e6;
+  --accent: #0b6e69;
+  --accent-ink: #ffffff;
+  --up: #12805c;
+  --down: #c2412d;
+  --chart-bg: #0f1b26;
+  --chart-grid: #22323f;
+  --chart-label: #8fa1ad;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c141b; --surface: #131e27; --fg: #e8eef2; --muted: #93a4b0; --line: #243441;
+    --accent: #3fc1b6; --accent-ink: #06201e; --up: #3fc79a; --down: #ee7a64;
+    --chart-bg: #0a1117; --chart-grid: #1c2a35; --chart-label: #7f929e; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c141b; --surface: #131e27; --fg: #e8eef2; --muted: #93a4b0; --line: #243441;
+  --accent: #3fc1b6; --accent-ink: #06201e; --up: #3fc79a; --down: #ee7a64;
+  --chart-bg: #0a1117; --chart-grid: #1c2a35; --chart-label: #7f929e; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wrap { max-width: 1120px; margin-inline: auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.1; margin: 0; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+
+nav { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+nav .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 14px; }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 20px; letter-spacing: -.01em; text-decoration: none; display: flex; align-items: center; gap: 10px; }
+.brand svg { width: 26px; height: 26px; }
+nav ul { display: flex; gap: 24px; list-style: none; margin: 0; padding: 0; font-size: 14px; color: var(--muted); }
+nav ul a { text-decoration: none; }
+nav ul a:hover { color: var(--fg); }
+@media (max-width: 560px) { nav ul { display: none; } }
+
+.hero { padding-block: 64px 72px; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 48px; align-items: center; }
+.hero h1 { font-size: clamp(2.3rem, 5vw, 3.7rem); font-weight: 700; letter-spacing: -.025em; margin-block: 14px 18px; }
+.hero p.lead { font-size: 18px; color: var(--muted); max-width: 46ch; margin: 0 0 28px; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-block; padding: 12px 20px; border-radius: 6px; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid var(--line); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn:hover { filter: brightness(1.08); }
+.chart { background: var(--chart-bg); border-radius: 10px; border: 1px solid var(--line); overflow: hidden; }
+.chart-head { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; font-family: var(--font-mono); font-size: 12px; color: var(--chart-label); border-bottom: 1px solid var(--chart-grid); }
+.chart-head b { color: #e8eef2; font-weight: 500; }
+.chart svg { display: block; width: 100%; height: auto; }
+.chart-note { padding: 8px 16px 12px; font-size: 11px; color: var(--chart-label); font-family: var(--font-mono); }
+@media (max-width: 860px) { .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 36px; } .hero { padding-block: 40px 48px; } }
+
+section.block { padding-block: 64px; border-top: 1px solid var(--line); }
+.block h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); font-weight: 600; letter-spacing: -.02em; margin-block: 10px 14px; }
+.block .sub { color: var(--muted); max-width: 60ch; margin: 0 0 36px; }
+
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 24px; min-width: 0; }
+.card h3 { font-size: 19px; font-weight: 600; margin-bottom: 8px; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; }
+.card .tag { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 14px; }
+.card.wide { grid-column: span 2; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.tools span { font-family: var(--font-mono); font-size: 12px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 4px; color: var(--fg); }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } .card.wide { grid-column: auto; } }
+
+.about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
+.about p { color: var(--muted); margin: 0 0 14px; max-width: 56ch; }
+dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px 24px; align-self: start; font-size: 15px; }
+dt { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+dd { margin: 0; }
+@media (max-width: 860px) { .about { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+
+footer { border-top: 1px solid var(--line); padding-block: 36px; font-size: 13px; color: var(--muted); }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 32px; }
+footer p { margin: 0; max-width: 70ch; }
+</style>
+
+</head>
+<body>
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="TradersHub home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--accent)"/><path d="M9 21V13M16 24V8M23 19v-6" stroke="var(--accent-ink)" stroke-width="3" stroke-linecap="round"/></svg>
+      TradersHub
+    </a>
+    <ul>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Trading workspace</span>
+      <h1>Charts, practice and a journal in one place.</h1>
+      <p class="lead">TradersHub gives retail traders a fast charting terminal, a paper-trading account to test ideas without risk, and a journal that shows what is working in their own trades.</p>
+      <div class="cta">
+        <a class="btn primary" href="#features">See what's inside</a>
+        <a class="btn" href="#contact">Get in touch</a>
+      </div>
+    </div>
+    <figure class="chart" style="margin:0">
+      <div class="chart-head"><span><b>SAMPLE</b> · 15m</span><span id="ohlc">O — H — L — C —</span></div>
+      <svg id="candles" viewBox="0 0 560 330" role="img" aria-label="Illustrative candlestick chart"></svg>
+      <div class="chart-note">Illustration with generated prices. Not market data.</div>
+    </figure>
+  </div>
+</header>
+
+<section class="block" id="features">
+  <div class="wrap">
+    <span class="eyebrow">Features</span>
+    <h2>Built around how traders actually work</h2>
+    <p class="sub">Everything runs in the browser. Open a chart, try a trade on paper, then review it in your journal.</p>
+    <div class="grid">
+      <article class="card wide">
+        <span class="tag">Charts</span>
+        <h3>Multi-chart workspace with drawing tools and indicators</h3>
+        <p>Candlestick charts with a full drawing toolbar and a library of technical indicators, laid out in a clean, TradingView-style interface. Save your favourites and keep the layout you like.</p>
+        <div class="tools"><span>Trend lines</span><span>Fibonacci</span><span>Measure</span><span>Volume</span><span>RSI</span><span>MACD</span><span>Bollinger Bands</span><span>Moving averages</span></div>
+      </article>
+      <article class="card">
+        <span class="tag">Practice</span>
+        <h3>Paper trading</h3>
+        <p>Place buy and sell orders on a virtual account and see profit and loss update as prices move. Learn a setup before you put money behind it.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Review</span>
+        <h3>Trade journal and coach</h3>
+        <p>Log trades, import them from your broker's reports, and see your results by day, setup and time. The coach points out patterns in your own history.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Replay</span>
+        <h3>Market replay</h3>
+        <p>Step through past sessions candle by candle to practise reading price action without knowing what comes next.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Alerts</span>
+        <h3>Price alerts</h3>
+        <p>Set a level and get notified when price reaches it, so you don't have to watch the screen all day.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="about">
+  <div class="wrap about">
+    <div>
+      <span class="eyebrow">About</span>
+      <h2>An independent product from Tamil Nadu</h2>
+      <p>TradersHub is built and run by a small team in Tiruchirappalli, India. We started it because the tools many traders use for charting, practice and review are spread across several apps.</p>
+      <p>We provide software tools. We do not give investment advice, tips or recommendations, and we do not hold client funds.</p>
+    </div>
+    <dl>
+      <dt>Product</dt><dd>TradersHub trading terminal</dd>
+      <dt>Runs on</dt><dd>Any modern web browser</dd>
+      <dt>Plans</dt><dd>Free Basic plan, paid plans for more charts and indicators</dd>
+      <dt>Based in</dt><dd>Tiruchirappalli, Tamil Nadu, India</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="block" id="contact">
+  <div class="wrap">
+    <span class="eyebrow">Contact</span>
+    <h2>Questions or partnership enquiries</h2>
+    <p class="sub">TradersHub, Tiruchirappalli, Tamil Nadu, India. Contact details will be listed here when the product opens to the public.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Trading in securities and forex involves risk of loss. Past performance does not predict future results. TradersHub is a software tool and is not investment advice.</p>
+    <p>&copy; 2026 TradersHub</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var svg = document.getElementById('candles');
+  if (!svg) return;
+  var W = 560, H = 330, padL = 8, padR = 52, padT = 16, padB = 22, n = 46;
+  var seed = 7;
+  function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  var price = 100, data = [];
+  for (var i = 0; i < n; i++) {
+    var o = price, drift = Math.sin(i / 7) * 0.25 + 0.08;
+    var c = o + drift + (rnd() - 0.5) * 2.6;
+    var h = Math.max(o, c) + rnd() * 1.1, l = Math.min(o, c) - rnd() * 1.1;
+    data.push({ o: o, h: h, l: l, c: c });
+    price = c;
+  }
+  var lo = Infinity, hi = -Infinity;
+  data.forEach(function (d) { lo = Math.min(lo, d.l); hi = Math.max(hi, d.h); });
+  var span = hi - lo; lo -= span * 0.05; hi += span * 0.05;
+  var cs = getComputedStyle(document.documentElement);
+  function y(v) { return padT + (hi - v) / (hi - lo) * (H - padT - padB); }
+  var step = (W - padL - padR) / n, bw = Math.max(3, step * 0.62);
+  var out = '';
+  for (var g = 0; g <= 4; g++) {
+    var gv = lo + (hi - lo) * g / 4, gy = y(gv);
+    out += '<line x1="0" x2="' + (W - padR) + '" y1="' + gy.toFixed(1) + '" y2="' + gy.toFixed(1) + '" stroke="var(--chart-grid)" stroke-width="1"/>';
+    out += '<text x="' + (W - padR + 8) + '" y="' + (gy + 4).toFixed(1) + '" fill="var(--chart-label)" font-size="11" font-family="JetBrains Mono, monospace">' + gv.toFixed(1) + '</text>';
+  }
+  data.forEach(function (d, i) {
+    var x = padL + i * step + step / 2, up = d.c >= d.o, col = up ? 'var(--up)' : 'var(--down)';
+    out += '<line x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + y(d.h).toFixed(1) + '" y2="' + y(d.l).toFixed(1) + '" stroke="' + col + '" stroke-width="1.3"/>';
+    var top = y(Math.max(d.o, d.c)), bh = Math.max(1.5, Math.abs(y(d.o) - y(d.c)));
+    out += '<rect x="' + (x - bw / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" fill="' + col + '"/>';
+  });
+  var last = data[n - 1], ly = y(last.c);
+  out += '<line x1="0" x2="' + (W - padR) + '" y1="' + ly.toFixed(1) + '" y2="' + ly.toFixed(1) + '" stroke="var(--accent)" stroke-dasharray="3 4" stroke-width="1"/>';
+  out += '<rect x="' + (W - padR + 2) + '" y="' + (ly - 9).toFixed(1) + '" width="48" height="18" rx="3" fill="var(--accent)"/>';
+  out += '<text x="' + (W - padR + 8) + '" y="' + (ly + 4).toFixed(1) + '" fill="var(--accent-ink)" font-size="11" font-weight="600" font-family="JetBrains Mono, monospace">' + last.c.toFixed(1) + '</text>';
+  svg.innerHTML = out;
+  var f = function (v) { return v.toFixed(1); };
+  document.getElementById('ohlc').textContent = 'O ' + f(last.o) + '  H ' + f(last.h) + '  L ' + f(last.l) + '  C ' + f(last.c);
+})();
+</script>
+</body>
+</html>
